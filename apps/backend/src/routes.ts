@@ -7,6 +7,7 @@ import * as argon2 from 'argon2';
 import { DbService } from './db';
 import { FcmService } from './notifications';
 import { AuthorizedAirbnbWebhookProvider, SimulatedReservationProvider } from './integration-providers';
+import { RealtimeGateway } from './realtime';
 import { ReservationEventType, ReservationStatus, Role } from '@prisma/client';
 
 class RegisterDto { @IsEmail() email!: string; @IsString() @MinLength(10) password!: string; @IsString() name!: string; }
