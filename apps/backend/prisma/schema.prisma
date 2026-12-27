@@ -1,0 +1,201 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+
+enum Role {
+  ADMIN
+  CO_OWNER
+  GUEST
+}
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  CHECKED_IN
+  CHECKED_OUT
+}
+enum ReservationEventType {
+  RESERVATION_REQUESTED
+  RESERVATION_CONFIRMED
+  RESERVATION_CANCELLED
+  RESERVATION_MODIFIED
+  CHECK_IN_REMINDER
+  CHECK_OUT_REMINDER
+}
+enum MessageKind {
+  TEXT
+  IMAGE
+  DOCUMENT
+  BOT
+}
+
+model User {
+  id String @id @default(cuid())
+  email String @unique
+  passwordHash String
+  name String
+  avatarUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  propertyMemberships PropertyMember[]
+  chatMemberships ChatMember[]
+  messages Message[]
+  reads MessageRead[]
+  notifications Notification[]
+  deviceTokens DeviceToken[]
+  invitationsSent Invitation[] @relation("Inviter")
+  refreshTokens RefreshToken[]
+}
+model Property {
+  id String @id @default(cuid())
+  name String
+  address String
+  description String?
+  airbnbUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  members PropertyMember[]
+  chat Chat?
+  reservations Reservation[]
+  integrations Integration[]
+  invitations Invitation[]
+}
+model PropertyMember {
+  id String @id @default(cuid())
+  propertyId String
+  userId String
+  role Role @default(CO_OWNER)
+  createdAt DateTime @default(now())
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([propertyId,userId])
+  @@index([userId])
+}
+model Invitation {
+  id String @id @default(cuid())
+  propertyId String
+  invitedById String
+  email String
+  tokenHash String @unique
+  role Role @default(CO_OWNER)
+  expiresAt DateTime
+  acceptedAt DateTime?
+  createdAt DateTime @default(now())
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  invitedBy User @relation("Inviter", fields: [invitedById], references: [id])
+  @@index([email,expiresAt])
+}
+model Chat {
+  id String @id @default(cuid())
+  propertyId String @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  members ChatMember[]
+  messages Message[]
+}
+model ChatMember {
+  id String @id @default(cuid())
+  chatId String
+  userId String
+  joinedAt DateTime @default(now())
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([chatId,userId])
+}
+model Message {
+  id String @id @default(cuid())
+  chatId String
+  senderId String?
+  senderName String
+  body String
+  kind MessageKind @default(TEXT)
+  attachmentUrl String?
+  replyToId String?
+  createdAt DateTime @default(now())
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender User? @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  replyTo Message? @relation("Replies", fields: [replyToId], references: [id])
+  replies Message[] @relation("Replies")
+  reads MessageRead[]
+  @@index([chatId,createdAt])
+}
+model MessageRead {
+  messageId String
+  userId String
+  readAt DateTime @default(now())
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([messageId,userId])
+}
+model Reservation {
+  id String @id @default(cuid())
+  propertyId String
+  externalId String
+  guestName String?
+  checkIn DateTime
+  checkOut DateTime
+  status ReservationStatus
+  source String @default("SIMULATED")
+  isDemo Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  events ReservationEvent[]
+  @@unique([propertyId,externalId])
+  @@index([propertyId,checkIn,checkOut])
+}
+model ReservationEvent {
+  id String @id @default(cuid())
+  reservationId String
+  eventId String @unique
+  type ReservationEventType
+  payload Json
+  processedAt DateTime?
+  createdAt DateTime @default(now())
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  @@index([reservationId,createdAt])
+}
+model Integration {
+  id String @id @default(cuid())
+  propertyId String
+  provider String @default("AIRBNB")
+  mode String @default("SIMULATED")
+  enabled Boolean @default(false)
+  config Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  @@unique([propertyId,provider])
+}
+model Notification {
+  id String @id @default(cuid())
+  userId String
+  title String
+  body String
+  data Json?
+  sentAt DateTime?
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId,createdAt])
+}
+model DeviceToken {
+  id String @id @default(cuid())
+  userId String
+  token String @unique
+  platform String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+model RefreshToken {
+  id String @id @default(cuid())
+  userId String
+  tokenHash String @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId,expiresAt])
+}
