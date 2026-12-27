@@ -3,7 +3,7 @@ import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { DbService } from './db';
 
-@WebSocketGateway({ cors: { origin: process.env.WEB_ORIGIN ?? 'http://localhost:5173', credentials: true } })
+@WebSocketGateway({ cors: { origin: process.env.WEB_ORIGIN ?? 'http://localhost:5173', credentials: false } })
 export class RealtimeGateway implements OnGatewayConnection {
   @WebSocketServer() server!: Server;
   static instance?: RealtimeGateway;

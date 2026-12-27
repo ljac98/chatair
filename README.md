@@ -81,6 +81,10 @@ Contraseña de todas: `ChatAirDemo#2026`. Son datos locales de demostración; ca
 
 Sin Admin SDK configurado, las notificaciones quedan guardadas en PostgreSQL y se pueden consultar en `GET /api/v1/notifications`.
 
+## Render
+
+El Blueprint [`render.yaml`](./render.yaml) configura la API NestJS, el frontend estático y PostgreSQL en Oregon. Está preparado para planes gratuitos; la base Postgres gratuita vence a los 30 días y luego se elimina tras el período de gracia si no se actualiza. La API y el sitio gratuitos también pueden dormir cuando están inactivos. No uses esta configuración para datos importantes. El simulador de reservas se apaga en Render (`DEMO_MODE=false`) y el seed de cuentas de prueba no se ejecuta en producción.
+
 ## Airbnb y webhook
 
 Airbnb no ofrece una API pública universal para integraciones de cualquier desarrollador. El proveedor oficial no puede activarse sin credenciales y autorización emitidas por Airbnb o un socio autorizado. El MVP recibe eventos normalizados de un proveedor autorizado en `POST /api/v1/integrations/airbnb/webhook`; la cabecera `x-chatair-signature` es el HMAC-SHA256 hexadecimal de `JSON.stringify(payload)` con `AIRBNB_WEBHOOK_SECRET`. Los emisores deben serializar el JSON con el mismo orden de propiedades. El cuerpo pasa validación DTO y los eventos repetidos no vuelven a publicar mensajes.

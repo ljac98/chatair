@@ -33,6 +33,7 @@ const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 @Controller()
 export class ApiController {
   constructor(private db: DbService, private jwt: JwtService, private fcm: FcmService) {}
+  @Get('health') health() { return { status: 'ok' }; }
   private access(user: { id: string; email: string }) { return this.jwt.signAsync({ sub: user.id, email: user.email }, { secret: process.env.JWT_ACCESS_SECRET, expiresIn: (process.env.JWT_ACCESS_TTL ?? '15m') as any }); }
   private async tokens(user: { id: string; email: string }) {
     const accessToken = await this.access(user); const refreshToken = randomBytes(48).toString('base64url');
